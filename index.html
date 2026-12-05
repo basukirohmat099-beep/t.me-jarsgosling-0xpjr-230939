@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f59e0b">
+<title>Kios Albi - Marketplace Multi-Store</title>
+<style>
+:root{
+  --bg:#fef8f0; --surface:#fff; --surface-2:#f5ede0;
+  --text:#1a1a2e; --text-muted:#6b6b80;
+  --primary:#f59e0b; --primary-dark:#d97706;
+  --border:#e5d5bd; --danger:#ef4444; --success:#10b981;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);
+  --radius:12px; --radius-lg:16px;
+}
+[data-theme="dark"]{
+  --bg:#0f0f1a; --surface:#1a1a2e; --surface-2:#252538;
+  --text:#f0f0f5; --text-muted:#a0a0b8;
+  --border:#2d2d45; --shadow-md:0 4px 12px rgba(0,0,0,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;line-height:1.5;
+  padding-bottom:70px; /* Ruang buat bottom nav */
+  transition:background .2s,color .2s;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px}
+
+/* NAVBAR ATAS */
+.navbar{
+  position:sticky;top:0;z-index:100;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:10px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.navbar .logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:var(--text)}
+.navbar .logo-icon{
+  width:32px;height:32px;background:var(--primary);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+.navbar .nav-actions{display:flex;align-items:center;gap:8px}
+
+/* BOTTOM NAVIGATION (KHUSUS HP) */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:999;
+  background:var(--surface);border-top:1px solid var(--border);
+  display:flex;justify-content:space-around;align-items:center;
+  padding:8px 0;padding-bottom:calc(8px + env(safe-area-inset-bottom));
+  box-shadow:0 -2px 10px rgba(0,0,0,0.05);
+}
+.bottom-nav .nav-item{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:none;border:none;color:var(--text-muted);
+  font-size:11px;font-weight:600;gap:4px;flex:1;
+  transition:all .15s;
+}
+.bottom-nav .nav-item i{font-size:20px}
+.bottom-nav .nav-item.active{color:var(--primary-dark)}
+[data-theme="dark"] .bottom-nav .nav-item.active{color:var(--primary)}
+
+.btn{
+  padding:8px 14px;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font-weight:500;font-size:14px;
+  transition:all .15s;
+}
+.btn:hover{background:var(--surface-2)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-sm{padding:6px 10px;font-size:13px}
+.btn-icon{padding:8px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center}
+.btn-block{width:100%;padding:12px;font-size:15px;margin-top:6px}
+
+.app{max-width:1200px;margin:0 auto;padding:20px 16px}
+.view{display:none}
+.view.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* HERO */
+.hero{
+  text-align:center;padding:36px 20px;margin-bottom:24px;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  border-radius:var(--radius-lg);color:#fff;
+}
+.hero h1{font-size:24px;margin-bottom:8px;font-weight:700}
+.hero p{opacity:.95;margin-bottom:20px;font-size:14px}
+.search-box{max-width:520px;margin:0 auto;position:relative}
+.search-box input{
+  width:100%;padding:14px 16px 14px 44px;
+  border:2px solid transparent;border-radius:12px;
+  background:#fff;color:#1a1a2e;font-size:15px;
+}
+.search-box input:focus{outline:none;border-color:var(--primary-dark)}
+.search-box::before{content:"🔍";position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:16px}
+
+.section{margin-bottom:32px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.section-title{font-size:18px;font-weight:700;color:var(--text)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  padding:7px 14px;border-radius:20px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text-muted);font-size:13px;
+  white-space:nowrap;transition:all .15s;
+}
+.chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* GRID & CARDS */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}}
+
+.store-card,.product-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+  transition:all .15s;display:flex;flex-direction:column;
+}
+.store-card:hover,.product-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.store-card .cover{
+  height:100px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+  display:flex;align-items:center;justify-content:center;font-size:40px;
+  background-size:cover;background-position:center;
+}
+.store-card .body,.product-card .body{padding:12px;flex:1;display:flex;flex-direction:column;gap:4px}
+.store-card .title,.product-card .title{
+  font-weight:600;font-size:15px;line-height:1.3;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+}
+.store-card .desc,.product-card .desc{
+  color:var(--text-muted);font-size:12px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.badge{
+  display:inline-block;padding:3px 8px;border-radius:6px;
+  font-size:11px;font-weight:600;background:var(--surface-2);color:var(--text-muted);
+  width:fit-content;
+}
+.badge.produk{background:#dbeafe;color:#1e40af}
+.badge.digital{background:#f3e8ff;color:#6b21a8}
+.badge.toko{background:#dcfce7;color:#166534}
+[data-theme="dark"] .badge.produk{background:#1e3a8a;color:#bfdbfe}
+[data-theme="dark"] .badge.digital{background:#4c1d95;color:#e9d5ff}
+[data-theme="dark"] .badge.toko{background:#14532d;color:#bbf7d0}
+.product-card .price{color:var(--primary-dark);font-weight:700;font-size:16px;margin-top:4px}
+.product-card .thumb{
+  height:140px;background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;font-size:44px;
+  background-size:cover;background-position:center;
+}
+
+.empty{
+  text-align:center;padding:48px 20px;color:var(--text-muted);
+  background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius);
+}
+.empty .icon{font-size:48px;margin-bottom:12px}
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+
+/* AUTH & FORM */
+.auth-wrap{max-width:420px;margin:40px auto;padding:0 16px}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px}
+.auth-card h2{font-size:22px;margin-bottom:6px}
+.auth-card p{color:var(--text-muted);margin-bottom:20px;font-size:14px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text)}
+.form-group input:not([type=file]):not([type=checkbox]),.form-group select,.form-group textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--border);
+  border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;
+}
+.form-group input:not([type=file]):not([type=checkbox]):focus,.form-group select:focus,.form-group textarea:focus{
+  outline:none;border-color:var(--primary);
+}
+.form-group textarea{min-height:80px;resize:vertical}
+.form-group input[type=file]{
+  width:100%;padding:10px;border:1px dashed var(--border);
+  border-radius:8px;background:var(--bg);font-size:13px;cursor:pointer;
+}
+.form-hint{font-size:12px;color:var(--text-muted);margin-top:4px}
+
+/* DASHBOARD */
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:20px;border-bottom:2px solid var(--border);padding-bottom:0}
+.tab{
+  padding:10px 16px;background:none;border:none;color:var(--text-muted);
+  font-weight:600;font-size:14px;border-bottom:2px solid transparent;
+  margin-bottom:-2px;white-space:nowrap;
+}
+.tab.active{color:var(--primary-dark);border-bottom-color:var(--primary)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.stat-card .label{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+.stat-card .value{font-size:24px;font-weight:700;color:var(--primary-dark)}
+
+.list-item{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px;margin-bottom:10px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.list-item .info{flex:1;min-width:180px}
+.list-item .info h4{font-size:15px;margin-bottom:2px}
+.list-item .info p{font-size:12px;color:var(--text-muted)}
+.list-item .actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* STORE PAGE */
+.store-hero{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:20px}
+.store-hero .cover{height:140px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));background-size:cover;background-position:center}
+.store-hero .profile{padding:16px 20px;margin-top:-40px}
+.store-hero .logo-big{
+  width:80px;height:80px;border-radius:50%;
+  background:var(--surface);border:4px solid var(--surface);
+  box-shadow:var(--shadow-md);
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;background-size:cover;background-position:center;
+  margin-bottom:10px;
+}
+.store-hero h2{font-size:20px;margin-bottom:6px}
+.store-hero p{color:var(--text-muted);font-size:14px;margin-bottom:10px}
+
+/* MODAL */
+.modal{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);padding:16px;align-items:center;justify-content:center}
+.modal.active{display:flex;animation:fadeIn .2s}
+.modal-content{
+  background:var(--surface);border-radius:var(--radius-lg);
+  width:100%;max-width:520px;max-height:90vh;overflow-y:auto;
+  padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+.modal-content h3{font-size:18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.modal-close{background:none;border:none;font-size:24px;color:var(--text-muted);padding:4px;line-height:1}
+.modal-close:hover{color:var(--text)}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--text);color:var(--bg);
+  padding:12px 22px;border-radius:12px;font-weight:500;font-size:14px;
+  z-index:2000;box-shadow:0 8px 24px rgba(0,0,0,.2);
+  transition:transform .3s;max-width:90%;text-align:center;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{background:var(--success);color:#fff}
+.toast.error{background:var(--danger);color:#fff}
+
+.hidden{display:none!important}
+.text-muted{color:var(--text-muted)}
+.mt-2{margin-top:8px}
+.mt-4{margin-top:16px}
+.flex{display:flex}
+.flex-between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.flex-wrap{flex-wrap:wrap}
+.gap-2{gap:8px}
+.mb-2{margin-bottom:8px}
+.mb-4{margin-bottom:16px}
+
+.img-preview-wrap{position:relative;display:inline-block}
+.img-preview-wrap img{max-width:120px;max-height:120px;border-radius:8px;border:1px solid var(--border);display:block}
+.img-preview-close{
+  position:absolute;top:-6px;right:-6px;background:var(--danger);color:#fff;
+  border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;
+  font-size:14px;line-height:1;
+}
+.photo-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.photo-grid .img-preview-wrap img{width:80px;height:80px;object-fit:cover}
+
+@media(max-width:600px){
+  .hero h1{font-size:22px}
+  .navbar .logo span{display:none}
+  .modal{padding:8px}
+  .modal-content{padding:18px}
+}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/" class="logo" onclick="event.preventDefault();navigate('/')">
+    <div class="logo-icon">🏪</div>
+    <span>Kios Albi</span>
+  </a>
+  <div class="nav-actions">
+    <button class="btn btn-icon" onclick="toggleTheme()" title="Ganti Tema" id="themeBtn">🌙</button>
+    <div id="navAuth" class="hidden"></div>
+  </div>
+</nav>
+
+<main class="app">
+  <section id="view-loading" class="view active">
+    <div class="loading">Memuat Kios Albi...</div>
+  </section>
+
+  <section id="view-setup" class="view">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <h2>⚙️ Setup Diperlukan</h2>
+        <p>Konfigurasi belum lengkap. Buka file <code>index.html</code>, isi <code>firebaseConfig</code> dan <code>IMGBB_KEY</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-home" class="view">
+    <div class="hero">
+      <h1>Jualan di Kios Albi</h1>
+      <p>Buat kios sendiri — produk fisik, digital, atau promosi toko fisik</p>
+      <div class="search-box">
+        <input type="text" id="homeSearch" placeholder="Cari kios atau produk...">
+      </div>
+    </div>
+    <div class="section">
+      <div class="chips" id="homeChips">
+        <button class="chip active" data-type="">Semua</button>
+        <button class="chip" data-type="produk">Produk Fisik</button>
+        <button class="chip" data-type="digital">Digital & Jasa</button>
+        <button class="chip" data-type="toko">Toko Fisik</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header"><h2 class="section-title">🏆 Kios Terbaru</h2></div>
+      <div id="homeStores" class="grid"></div>
+    </div>
+    <div class="section">
+      <div class="section-header"><h2 class="section-title">✨ Produk Terbaru</h2></div>
+      <div id="homeProducts" class="grid"></div>
+    </div>
+  </section>
+
+  <!-- TAMBAHAN VIEW LIVE -->
+  <section id="view-live" class="view">
+    <div class="empty" style="margin-top:40px">
+      <div class="icon">📺</div>
+      <h3>Fitur Live Segera Hadir!</h3>
+      <p class="mt-2">Nantinya kamu bisa live jualan barang di sini.</p>
+    </div>
+  </section>
+
+  <!-- TAMBAHAN VIEW NOTIFIKASI -->
+  <section id="view-notifikasi" class="view">
+    <div class="empty" style="margin-top:40px">
+      <div class="icon">🔔</div>
+      <h3>Belum Ada Notifikasi</h3>
+      <p class="mt-2">Info terbaru dari Kios Albi bakal muncul di sini.</p>
+    </div>
+  </section>
+
+  <section id="view-login" class="view">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <h2>Masuk</h2>
+        <p>Masuk ke akun Kios Albi Anda</p>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group"><label>Email</label><input type="email" id="loginEmail" required autocomplete="email"></div>
+          <div class="form-group"><label>Password</label><input type="password" id="loginPassword" required autocomplete="current-password"></div>
+          <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+        </form>
+        <div class="auth-alt" style="text-align:center;margin-top:16px;font-size:14px;color:var(--text-muted)">
+          Belum punya akun? <a href="/register" onclick="event.preventDefault();navigate('/register')" style="color:var(--primary-dark);font-weight:600">Daftar</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-register" class="view">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <h2>Daftar</h2>
+        <p>Buat akun gratis di Kios Albi</p>
+        <form id="registerForm" onsubmit="handleRegister(event)">
+          <div class="form-group"><label>Nama Lengkap</label><input type="text" id="regName" required></div>
+          <div class="form-group"><label>Email</label><input type="email" id="regEmail" required autocomplete="email"></div>
+          <div class="form-group">
+            <label>Nomor WhatsApp</label>
+            <input type="tel" id="regWhatsapp" placeholder="08xxxxxxxxxx" required>
+            <div class="form-hint">Format: 08xxx atau 628xxx</div>
+          </div>
+          <div class="form-group"><label>Password (min. 6 karakter)</label><input type="password" id="regPassword" minlength="6" required autocomplete="new-password"></div>
+          <button type="submit" class="btn btn-primary btn-block">Daftar</button>
+        </form>
+        <div class="auth-alt" style="text-align:center;margin-top:16px;font-size:14px;color:var(--text-muted)">
+          Sudah punya akun? <a href="/login" onclick="event.preventDefault();navigate('/login')" style="color:var(--primary-dark);font-weight:600">Masuk</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-dashboard" class="view">
+    <div class="flex-between mb-4 flex-wrap gap-2">
+      <h2 style="font-size:22px">Dashboard</h2>
+      <button class="btn btn-primary hidden" id="btnBuatKios" onclick="openStoreModal()">+ Buat Kios</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="summary" onclick="switchTab('summary')">Ringkasan</button>
+      <button class="tab" data-tab="stores" onclick="switchTab('stores')">Kios Saya</button>
+      <button class="tab" data-tab="settings" onclick="switchTab('settings')">Pengaturan</button>
+    </div>
+    <div id="tab-summary"></div>
+    <div id="tab-stores" class="hidden"></div>
+    <div id="tab-settings" class="hidden"></div>
+  </section>
+
+  <section id="view-store" class="view">
+    <div id="storeContent"></div>
+  </section>
+
+  <section id="view-notfound" class="view">
+    <div class="empty">
+      <div class="icon">🔍</div>
+      <h3>Halaman Tidak Ditemukan</h3>
+      <p class="mt-2">Kios atau halaman yang Anda cari tidak ada.</p>
+      <a href="/" onclick="event.preventDefault();navigate('/')" class="btn btn-primary mt-4">Kembali ke Beranda</a>
+    </div>
+  </section>
+</main>
+
+<!-- BOTTOM NAVIGATION (Ala E-Commerce) -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" data-nav="home" onclick="navigate('/')">
+    <i class="fas fa-home"></i><span>Beranda</span>
+  </button>
+  <button class="nav-item" data-nav="live" onclick="navigate('/live')">
+    <i class="fas fa-video"></i><span>Live</span>
+  </button>
+  <button class="nav-item" data-nav="notif" onclick="navigate('/notifikasi')">
+    <i class="fas fa-bell"></i><span>Notifikasi</span>
+  </button>
+  <button class="nav-item" data-nav="akun" onclick="handleNavAkun()">
+    <i class="fas fa-user"></i><span>Akun</span>
+  </button>
+</nav>
+
+<!-- MODAL: STORE -->
+<div id="modal-store" class="modal">
+  <div class="modal-content">
+    <h3><span id="storeModalTitle">Buat Kios Baru</span><button class="modal-close" onclick="closeModal('modal-store')">×</button></h3>
+    <form id="storeForm" onsubmit="handleSaveStore(event)">
+      <input type="hidden" id="storeEditSlug">
+      <div class="form-group">
+        <label>Tipe Kios *</label>
+        <select id="storeType" required onchange="onStoreTypeChange()">
+          <option value="produk">🛍️ Produk Fisik (jual barang)</option>
+          <option value="digital">💻 Digital & Jasa (source code, APK, jasa)</option>
+          <option value="toko">🏬 Promosi Toko Fisik (offline)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Nama Kios *</label><input type="text" id="storeName" required maxlength="60"></div>
+      <div class="form-group"><label>Kategori</label><input type="text" id="storeCategory" placeholder="Contoh: Elektronik, Sembako, Jasa Coding"></div>
+      <div class="form-group"><label>Deskripsi *</label><textarea id="storeDesc" required></textarea></div>
+
+      <div class="form-group">
+        <label>Logo / Foto Kios</label>
+        <input type="file" id="storeLogoFile" accept="image/*" onchange="handleImageUpload(this,'storeLogo','storeLogoPreview')">
+        <input type="hidden" id="storeLogo">
+        <div id="storeLogoPreview"></div>
+        <div class="form-hint">Maks 5MB ·
+          <a href="javascript:void(0)" onclick="promptManualUrl('storeLogo','storeLogoPreview')" style="color:var(--primary-dark)">atau paste URL manual</a>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Nomor WhatsApp *</label>
+        <input type="tel" id="storeWhatsapp" placeholder="08xxxxxxxxxx" required>
+        <div class="form-hint">Pembeli akan diarahkan ke WA ini</div>
+      </div>
+
+      <div id="storeFieldsToko" class="hidden">
+        <div class="form-group"><label>Alamat Lengkap</label><textarea id="storeAddress" placeholder="Jl. xxx No. xxx"></textarea></div>
+        <div class="form-group"><label>Kota / Kabupaten</label><input type="text" id="storeCity"></div>
+        <div class="form-group"><label>Provinsi</label><input type="text" id="storeProvince"></div>
+        <div class="form-group"><label>Jam Operasional</label><input type="text" id="storeHours" placeholder="08.00 - 21.00"></div>
+        <div class="form-group"><label>Link Google Maps</label><input type="url" id="storeMaps" placeholder="https://maps.app.goo.gl/xxx"></div>
+        <div class="form-group">
+          <label>Foto Galeri Toko (bisa banyak)</label>
+          <input type="file" id="storePhotosFiles" accept="image/*" multiple onchange="handleMultiUpload(this,'storePhotos','storePhotosPreview')">
+          <input type="hidden" id="storePhotos">
+          <div id="storePhotosPreview" class="photo-grid"></div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Simpan Kios</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: PRODUCT -->
+<div id="modal-product" class="modal">
+  <div class="modal-content">
+    <h3><span id="productModalTitle">Tambah Produk</span><button class="modal-close" onclick="closeModal('modal-product')">×</button></h3>
+    <form id="productForm" onsubmit="handleSaveProduct(event)">
+      <input type="hidden" id="productEditId">
+      <input type="hidden" id="productStoreSlug">
+      <input type="hidden" id="productFormType">
+
+      <div class="form-group"><label>Nama Produk *</label><input type="text" id="productName" required maxlength="100"></div>
+      <div class="form-group"><label>Kategori</label><input type="text" id="productCategory" placeholder="Contoh: Sembako, Template, Game"></div>
+      <div class="form-group"><label>Harga (Rp) *</label><input type="number" id="productPrice" required min="0" step="1000"></div>
+      <div class="form-group"><label>Deskripsi *</label><textarea id="productDesc" required></textarea></div>
+
+      <div id="productFieldsProduk">
+        <div class="form-group">
+          <label>Foto Produk</label>
+          <input type="file" id="productImagesFile" accept="image/*" onchange="handleImageUpload(this,'productImages','productImagesPreview')">
+          <input type="hidden" id="productImages">
+          <div id="productImagesPreview"></div>
+          <div class="form-hint">
+            <a href="javascript:void(0)" onclick="promptManualUrl('productImages','productImagesPreview')" style="color:var(--primary-dark)">atau paste URL manual</a>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Status Ketersediaan</label>
+          <select id="productAvailability">
+            <option value="available">Tersedia</option>
+            <option value="out">Stok Habis</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="productFieldsDigital" class="hidden">
+        <div class="form-group">
+          <label>Jenis Produk Digital</label>
+          <select id="productDigitalType">
+            <option value="Source Code">Source Code</option>
+            <option value="Template">Template</option>
+            <option value="APK">APK</option>
+            <option value="Game">Game</option>
+            <option value="Script">Script</option>
+            <option value="Aplikasi">Aplikasi</option>
+            <option value="Jasa Coding">Jasa Coding</option>
+            <option value="Jasa Website">Jasa Website</option>
+            <option value="Jasa Desain">Jasa Desain</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Fitur (satu per baris)</label><textarea id="productFeatures" placeholder="Fitur 1&#10;Fitur 2"></textarea></div>
+        <div class="form-group"><label>Teknologi</label><input type="text" id="productTech" placeholder="HTML, CSS, JavaScript"></div>
+        <div class="form-group"><label>URL Demo / Preview</label><input type="url" id="productDemo" placeholder="https://demo.example.com"></div>
+        <div class="form-group"><label>Info yang Diterima Pembeli</label><textarea id="productDelivery" placeholder="File source code + panduan"></textarea></div>
+        <div class="form-group"><label>Lisensi</label><input type="text" id="productLicense" placeholder="Personal / Komersial"></div>
+        <div class="form-group"><label>Ketentuan Support</label><input type="text" id="productSupport" placeholder="Support 7 hari, revisi 2x"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Simpan Produk</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRM -->
+<div id="modal-confirm" class="modal">
+  <div class="modal-content" style="max-width:360px">
+    <h3>Konfirmasi</h3>
+    <p id="confirmMsg" style="margin-bottom:20px;color:var(--text-muted)"></p>
+    <div class="flex gap-2">
+      <button class="btn btn-block" onclick="closeModal('modal-confirm')">Batal</button>
+      <button class="btn btn-danger btn-block" id="confirmBtn">Ya, Lanjut</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+  
+</body>
+</html>
